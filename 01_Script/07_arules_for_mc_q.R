@@ -1,37 +1,31 @@
-library(dplyr)
+library(tidyverse)
+library(arules)
+library(here)
 #Not yet working well but was design to prevent a confusion between same answer from
 #different variables
-questions <- c("P6", "A2", "A3")
 
-df_prefixed_fr <- survey_fr %>%
-  mutate(across(
-    all_of(questions),
-    ~ ifelse(
-      is.na(.),
-      NA,
-      paste0(cur_column(), "_", .)
-    )
-  ))
+##I will add the cleaning process
+# Read as raw text
+csv_path <- here::here("03_Df_output", "t_lang_eng.csv")
+raw_text <- readLines(csv_path)
 
-df_prefixed_eng <- survey_eng %>%
-  mutate(across(
-    all_of(questions),
-    ~ ifelse(
-      is.na(.),
-      NA,
-      paste0(cur_column(), "_", .)
-    )
-  ))
+# Remove all quotes
+clean_text <- gsub('"', '', raw_text)
 
-library(arules)
+# Save cleaned version
+clean_path <- here::here("03_Df_output", "t_lang_eng_clean.csv")
+writeLines(clean_text, clean_path)
 
+# Now read with read.transactions
 trans_eng <- read.transactions(
-  here::here("03_Df_output", "t_lang_eng.csv"),
+  clean_path,
+  skip = 1,
+  format = "basket",
   sep = ";",
   rm.duplicates = TRUE
 )
+summary(trans_eng)
 
-df_simple <- as(as(trans_eng, "matrix"), "data.frame")
 
 
 # Convert transactions to a binary matrix (TRUE/FALSE for item presence)
